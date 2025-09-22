@@ -1,1 +1,55 @@
 
+version: '3.8'
+
+services:
+  # Service 1: EduAssessPro (Tomcat, port 8080)
+  eduassesspro:
+    image: eduassesspro:latest
+    container_name: eduassesspro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    networks:
+      - app-network
+    restart: always
+
+  # Service 2: MySQL (port 3306 with mounted volume)
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password  # Set root password
+      MYSQL_DATABASE: edu_assess_pro      # The initial database name
+      MYSQL_USER: edu_user                # Non-root user for app
+      MYSQL_PASSWORD: edu_password        # Password for the app user
+    ports:
+      - "3306:3306"                       # Expose MySQL on port 3306
+    volumes:
+      - mysql_data:/var/lib/mysql         # Mount a volume for persistent data
+    networks:
+      - app-network
+    restart: always
+
+  # Service 3: phpMyAdmin (DB Management via web UI, port 9090)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    environment:
+      PMA_HOST: mysql                    # Connect to MySQL service
+      PMA_PORT: 3306                     # MySQL port
+    ports:
+      - "9090:80"                        # Expose phpMyAdmin on port 9090
+    depends_on:
+      - mysql
+    networks:
+      - app-network
+    restart: always
+
+networks:
+  app-network:
+    driver: bridge  # Custom bridge network for inter-container communication
+
+volumes:
+  mysql_data:
+    driver: local  # Persistent storage for MySQL
